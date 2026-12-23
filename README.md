@@ -5,3 +5,6 @@
 
 Added Recursive Backtracking maze generation, the Pygame interface, `measure()`, and **Breadth-First Search (BFS)** as the baseline solver.
 
+# MazeMind — Stage 2 (Abdul Rafay Siddiqui, 2025020)
+
+Compounds on Stage 1 by adding `manhattan()` and **Greedy Best-First Search** (`greedy()`), registering it in `ALGORITHMS`, and binding key `3` in `main()`.

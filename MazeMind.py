@@ -3,6 +3,7 @@ MazeMind - maze generation and pathfinding (AI-211, Fall 2026)
 Run: pip install pygame, then python mazemind.py
 """
 
+import heapq
 import random
 import time
 from collections import deque
@@ -59,6 +60,10 @@ def neighbors(grid, cell):
             yield (nx, ny)
 
 
+def manhattan(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
 def build_path(parent, goal):
     path = []
     cell = goal
@@ -88,7 +93,27 @@ def bfs(grid, start, goal):
     return [], explored
 
 
-ALGORITHMS = {"BFS": bfs}
+def greedy(grid, start, goal):
+    parent = {start: None}
+    frontier = [(manhattan(start, goal), start)]
+    explored = []
+
+    while frontier:
+        _, cell = heapq.heappop(frontier)
+        explored.append(cell)
+
+        if cell == goal:
+            return build_path(parent, goal), explored
+
+        for nxt in neighbors(grid, cell):
+            if nxt not in parent:
+                parent[nxt] = cell
+                heapq.heappush(frontier, (manhattan(nxt, goal), nxt))
+
+    return [], explored
+
+
+ALGORITHMS = {"BFS": bfs, "Greedy": greedy}
 
 
 # Performance evaluation
@@ -166,8 +191,8 @@ def main():
                 running = False
             elif key == pygame.K_SPACE:
                 new_maze()
-            elif key == pygame.K_2:
-                name = "BFS"
+            elif key in (pygame.K_2, pygame.K_3):
+                name = {pygame.K_2: "BFS", pygame.K_3: "Greedy"}[key]
                 clear_board()
                 results[name] = measure(name, grid)
                 animation.extend((c, BLUE) for c in results[name]["explored"])

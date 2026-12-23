@@ -56,7 +56,7 @@ def make_maze(size):
 def neighbors(grid, cell):
     x, y = cell
     for nx, ny in [(x, y - 1), (x, y + 1), (x - 1, y), (x + 1, y)]:
-        if grid[ny][nx] == 0:
+        if grid[ny][nx] == 0:  # outer border is all walls, so no range check
             yield (nx, ny)
 
 
@@ -71,6 +71,35 @@ def build_path(parent, goal):
         path.append(cell)
         cell = parent[cell]
     return path[::-1]
+
+
+def astar(grid, start, goal):
+    parent = {start: None}
+    g = {start: 0}
+    h = manhattan(start, goal)
+    frontier = [(h, h, start)]  # (f, h, cell), h breaks ties
+    explored = []
+    visited = set()
+
+    while frontier:
+        _, _, cell = heapq.heappop(frontier)
+        if cell in visited:
+            continue
+        visited.add(cell)
+        explored.append(cell)
+
+        if cell == goal:
+            return build_path(parent, goal), explored
+
+        for nxt in neighbors(grid, cell):
+            cost = g[cell] + 1
+            if nxt not in g or cost < g[nxt]:
+                g[nxt] = cost
+                parent[nxt] = cell
+                h = manhattan(nxt, goal)
+                heapq.heappush(frontier, (cost + h, h, nxt))
+
+    return [], explored
 
 
 def bfs(grid, start, goal):
@@ -113,7 +142,7 @@ def greedy(grid, start, goal):
     return [], explored
 
 
-ALGORITHMS = {"BFS": bfs, "Greedy": greedy}
+ALGORITHMS = {"A*": astar, "BFS": bfs, "Greedy": greedy}
 
 
 # Performance evaluation
@@ -123,7 +152,7 @@ def measure(name, grid):
     goal = (len(grid) - 2, len(grid) - 2)
 
     begin = time.perf_counter()
-    for _ in range(3):
+    for _ in range(3):  # average of 3 runs
         path, explored = ALGORITHMS[name](grid, start, goal)
     ms = (time.perf_counter() - begin) / 3 * 1000
 
@@ -150,7 +179,7 @@ def main():
     grid = []
     board = None
     cell_px = 0
-    animation = deque()
+    animation = deque()  # (cell, color) pairs still to be drawn
     results = {}
 
     def paint(cell, color):
@@ -191,12 +220,16 @@ def main():
                 running = False
             elif key == pygame.K_SPACE:
                 new_maze()
-            elif key in (pygame.K_2, pygame.K_3):
-                name = {pygame.K_2: "BFS", pygame.K_3: "Greedy"}[key]
+            elif key in (pygame.K_1, pygame.K_2, pygame.K_3):
+                name = {pygame.K_1: "A*", pygame.K_2: "BFS", pygame.K_3: "Greedy"}[key]
                 clear_board()
                 results[name] = measure(name, grid)
                 animation.extend((c, BLUE) for c in results[name]["explored"])
                 animation.extend((c, RED) for c in results[name]["path"])
+            elif key == pygame.K_c:
+                clear_board()
+                for name in ALGORITHMS:
+                    results[name] = measure(name, grid)
             elif key in (pygame.K_PLUS, pygame.K_EQUALS, pygame.K_KP_PLUS):
                 size = min(size + 5, 60)
                 new_maze()
